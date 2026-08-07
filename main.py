@@ -2,114 +2,126 @@ import random
 import art
 
 def deal_card(lst):
-        card=random.choice(lst)
-        return card
+        return random.choice(lst)
 
-def check_blackjack(p,d):
+def check_blackjack(p_hand,d_hand,p_score,d_score,coins,bet):
 
-    if len(dealer_hand) == 2 and len(player_hand) == 2:
-
-        if p == 21:
-            if d == 21:
-                return "It's a Draw 😑!"
+    if len(p_hand) == 2 and len(d_hand) == 2:
+        if p_score == 21:
+            if d_score == 21:
+                return "It's a Draw 😑!",coins
             else:
-                return " Player BlackJack, You Won 😎!"
-            
+                coins += bet * 1.5
+                return "Player BlackJack, You Won 😎!",coins
         else:
-            if d==21:
-                return " Dealer BlackJack, You Lost 😔!"
+            if d_score == 21:
+                coins *= 2/3
+                return "Dealer BlackJack, You Lost 😔!",coins
             else:
                 return "No BlackJack!"
+            
+def manage_ace(score,hand,ace):
+        hand[hand.index(ace)] = 1
+        score -= 10
+        return score
 
 
+player_chips = 100
+print(art.blackjack)
 
 while True:
 
-    user=input("Do You Want To Play BlackJack Game? Type 'y' or 'n' : ").lower()
+    user=input("Do You Want To Play a Round of BlackJack? Type 'y' or 'n' : ").lower()
+
     if user=='y':
+        try:
+            player_bet = int(input("How much chips to bet? : "))
+        except ValueError:
+            print("Invalid Input!")
 
-        print(art.blackjack)
+        if player_chips >= player_bet:
+            player_hand=[]
+            dealer_hand=[]
+            cards=[11,2,3,4,5,6,7,8,9,10,10,10,10]
 
-        player_hand=[]
-        dealer_hand=[]
-        cards=[11,2,3,4,5,6,7,8,9,10,10,10,10]
+            for i in range(2):
+                player_hand.append(deal_card(cards))
+                dealer_hand.append(deal_card(cards))
 
+            player_score=sum(player_hand)
+            dealer_score=sum(dealer_hand)
 
-        for i in range(2):
+            print(f"Your Cards : {player_hand}   Your Score : {player_score}")
+            print(f"Dealer's First Card : {dealer_hand[0]}")
 
-            player_hand.append(deal_card(cards))
-            dealer_hand.append(deal_card(cards))
+            result=check_blackjack(player_hand,dealer_hand,player_score,dealer_score,player_chips,player_bet)
 
-        p_score=sum(player_hand)
-        d_score=sum(dealer_hand)
-
-        print(f"Your Cards : {player_hand}   Your Score : {p_score}")
-        print(f"Dealer's First Card : {dealer_hand[0]}")
-        result=check_blackjack(p_score,d_score)
-
-
-        if result == "No BlackJack!" :
-            while True:
-                choice=input("Type 'hit' to Pick a Card or Type 'stand' to Pass. : ").lower()
+            if result == "No BlackJack!" :
+                while True:
+                    choice=input("Type 'hit' to Pick a Card or Type 'stand' to Pass. : ").lower()
                     
-                if choice == "hit":
-                    player_hand.append(deal_card(cards))
-                    p_score=sum(player_hand)
+                    if choice == "hit":
+                        player_hand.append(deal_card(cards))
+                        player_score = sum(player_hand)
 
-                    if p_score > 21:
+                        if player_score > 21:
+                                if 11 in player_hand:
+                                    player_score = manage_ace(player_score,player_hand,ace=11)
+                                else:
+                                    print("You Busted, Dealer Won 😭!")
+                                    player_chips -= player_bet
+                                    break
 
-                        if 11 in player_hand:
-                            i=player_hand.index(11)
-                            player_hand[i]=1
-                            p_score-=10
-
-                        else:
-                            print("You Busted, Dealer Won! 😭")
-                            break
-
-                    print(f"Your Cards : {player_hand}   Your Score : {p_score}")
-                    print(f"Dealer's First Card  : {dealer_hand[0]}")
+                        print(f"Your Cards : {player_hand}   Your Score : {player_score}")
+                        print(f"Dealer's First Card  : {dealer_hand[0]}")
                             
-                    
-                elif choice == "stand":
+                    elif choice == "stand":
 
-                    while d_score <= 17 :
-                        dealer_hand.append(deal_card(cards))
-                        d_score=sum(dealer_hand)
+                        while dealer_score <= 17 :
+                            dealer_hand.append(deal_card(cards))
+                            dealer_score = sum(dealer_hand)
 
-                    if d_score > 21:
-                        if 11 in dealer_hand :
-                            dealer_hand[dealer_hand.index(11)]=1
-                            d_score -= 10
+                        if dealer_score > 21:
+                            if 11 in dealer_hand :
+                                dealer_score = manage_ace(dealer_score,dealer_hand,ace=11)
+                            else:
+                                print("Dealer Busted!, You Won! 😎")
+                                player_chips += player_bet
+                                break
 
                         else:
-                            print("Dealer Busted!, You Won! 😎")
-                            break
+                            if dealer_score > player_score:
+                                if player_chips >= player_bet:
+                                    player_chips -= player_bet
+                                else:
+                                    print("You are out of chips!")
+                                print("You Lost, Dealer Won! 😭")
+                                break
+
+                            elif dealer_score == player_score:
+                                print("It's a Draw! 😑")
+                                break
+                                
+                            else:
+                                print("Dealer Lost, You Won! 😎") 
+                                player_chips += player_bet        
+                                break               
 
                     else:
-                        if d_score > p_score:
-                            print("You Lost, Dealer Won! 😭")
-                            break
+                        print("Please Enter a Valid Choice! 🙄")
+                        continue
 
-                        elif d_score == p_score:
-                            print("It's a Draw! 😑")
-                            break
-                                
-                        else:
-                            print("Dealer Lost, You Won! 😎")         
-                            break               
-
-                else:
-                    print("Please Enter a Valid Choice! 🙄")
-                    continue
+            else:
+                print(result[0])
+                player_chips = result[1]
+                
+            print(f"Your Final Hand : {player_hand}     Your Score : {player_score}")
+            print(f"Dealer's Final Hand : {dealer_hand}   Dealer's Score : {dealer_score}") 
+            print(f"Your Final chips : {player_chips}")
 
         else:
-            print(result)
-            break
+            print("Bet cannot be more than chips!")
 
-        print(f"Your Final Hand : {player_hand}     Your Score : {p_score}")
-        print(f"Dealer's Final Hand : {dealer_hand}   Dealer's Score : {d_score}") 
-    
     elif user=="n":
         print("Thanks For Visiting!. GoodBye ✌️")
         break
@@ -117,4 +129,3 @@ while True:
     else:
         print("Type Valid Input!")
         continue
-
